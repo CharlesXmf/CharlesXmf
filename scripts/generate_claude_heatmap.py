@@ -16,16 +16,15 @@ import json
 import os
 import sys
 from collections import defaultdict
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 from pathlib import Path
 
 from generate_cursor_heatmap import (
-    BG, DOT, FONT, GAP, LABEL, MONTH_LABEL, PAD_B, PAD_L, PAD_R, PAD_T, STEP,
-    compute_thresholds, level_for, weeks_for_year,
+    BG, DOT, FONT, GAP, LABEL, MONTH_LABEL, PAD_B, PAD_L, PAD_R, PAD_T, STEP, TZ,
+    compute_thresholds, level_for, rolling_weeks, weeks_for_year,
 )
 
 LEVELS = ["#242424", "#3d2574", "#5b35b0", "#7f52e6", "#b194ff"]
-TZ = timezone(timedelta(hours=8))  # days are counted in Asia/Hong_Kong time
 USAGE_KEYS = (
     "input_tokens",
     "output_tokens",
@@ -64,13 +63,6 @@ def daily_tokens(root: Path) -> dict[str, int]:
         day = datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(TZ).date()
         counts[day.isoformat()] += total
     return dict(counts)
-
-
-def rolling_weeks(today: date) -> list[list[date | None]]:
-    sunday = today - timedelta(days=(today.weekday() + 1) % 7)
-    first = sunday - timedelta(weeks=52)
-    days = [first + timedelta(days=offset) for offset in range(53 * 7)]
-    return [[day if day <= today else None for day in days[i:i + 7]] for i in range(0, len(days), 7)]
 
 
 def render_svg(counts: dict[str, int], weeks: list[list[date | None]], today: date, title: str) -> str:
